@@ -69,7 +69,7 @@ Extract the distribution locally and copy its vendor schema scripts into `icp/db
 
 Also copy the WSO2 MI 4.7.0 cluster coordination schema from `<MI_HOME>/dbscripts/postgres/postgresql_cluster.sql` into `mi/dbscripts/postgresql_cluster.sql`.
 
-The local ICP image is built by `icp/Dockerfile` using Java 25 and the downloaded ZIP. Do not use the legacy `wso2/wso2-integration-control-plane` dashboard image.
+The production-oriented ICP image in this file is built by `icp/Dockerfile` using Java 25 and the downloaded ZIP so that the release and its configuration inputs are explicit. For local evaluation, `docker-compose-ready.yml` uses the official `wso2/wso2-integration-control-plane:2.1.0` image; do not substitute its evaluation defaults for the production TLS, database, and secret configuration here.
 
 ### 3. Create secret files
 

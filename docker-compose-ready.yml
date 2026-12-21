@@ -1,0 +1,75 @@
+name: wso2
+
+services:
+  mi:
+    build:
+      context: ./mi
+      args:
+        MI_VERSION: ${MI_VERSION:-4.7.0}
+    image: local/wso2-mi:${MI_VERSION:-4.7.0}
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/home/wso2carbon/ready-entrypoint.sh"]
+    environment:
+      TZ: ${TZ:-UTC}
+      ICP_RUNTIME_SECRET: ${ICP_RUNTIME_SECRET:-}
+      ICP_ENVIRONMENT: ${ICP_ENVIRONMENT:-dev}
+      ICP_PROJECT: ${ICP_PROJECT:-local-evaluation}
+      ICP_INTEGRATION: ${ICP_INTEGRATION:-local-integration}
+      ICP_RUNTIME: ${ICP_RUNTIME:-local-mi}
+    volumes:
+      - ./mi/ready/entrypoint.sh:/home/wso2carbon/ready-entrypoint.sh:ro
+    expose:
+      - "8290"
+      - "8253"
+      - "9201"
+      - "9164"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9201/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    depends_on:
+      icp:
+        condition: service_healthy
+    networks:
+      edge:
+        aliases:
+          - mi
+      integration: {}
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MI_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      mi:
+        condition: service_healthy
+    networks:
+      - edge
+
+  icp:
+    image: wso2/wso2-integration-control-plane:2.1.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ICP_PORT:-9446}:9446"
+    volumes:
+      - icp_data:/home/wso2carbon/wso2-integration-control-plane-2.1.0/bin/database
+    healthcheck:
+      test: ["CMD-SHELL", "curl --insecure --fail --silent https://localhost:9446/ >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+    networks:
+      - edge
+
+volumes:
+  icp_data:
+
+networks:
+  edge:
+  integration:

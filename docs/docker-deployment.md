@@ -1,8 +1,8 @@
 # Self-hosted WSO2 Micro Integrator with Docker
 
-This repository provides a single-host evaluation setup for WSO2 Micro Integrator (MI) `4.7.0`. Docker Compose builds a small MI image from the official WSO2 image and routes local HTTP traffic through NGINX.
+This repository provides a single-host evaluation setup for WSO2 Micro Integrator (MI) `4.7.0`. Docker Compose builds a small MI image from the official WSO2 image and routes local HTTP traffic through NGINX. The optional `docker-compose-ready.yml` also starts the WSO2 Integration Control Plane (ICP) image `2.1.0`.
 
-This is a development/evaluation deployment, not a production-ready internet-facing platform. HTTPS termination, production secrets, backups, high availability, and a current WSO2 Integration Control Plane (ICP) installation require environment-specific configuration.
+This is a development/evaluation deployment, not a production-ready internet-facing platform. HTTPS termination, production secrets, backups, high availability, and production ICP configuration require environment-specific hardening.
 
 ## Architecture
 
@@ -21,6 +21,27 @@ MI management endpoints :9201/:9164 are not published to the host.
 The MI image is pinned to `4.7.0` by default. The `mi` image copies deployable artifacts from `mi/artifacts/` into the version-specific MI deployment directory at build time. Rebuild the image when changing or adding artifacts. Container logs are available through Docker; no host-directory mount is used for runtime state.
 
 The NGINX listener is plain HTTP and bound to the host loopback interface. It is suitable for local access only. NGINX and MI share a Docker bridge network; MI also has a separate outbound-capable network for integrations. The host does not publish MI's ports.
+
+## Run with ICP
+
+Use the ready Compose file to run MI, NGINX, and the pinned ICP `2.1.0` image. It replaces the running local MI/NGINX containers in the same Compose project and adds ICP on loopback port `9446`:
+
+```sh
+docker compose -f docker-compose-ready.yml config --quiet
+docker compose -f docker-compose-ready.yml up --build -d
+docker compose -f docker-compose-ready.yml ps
+```
+
+Open <https://localhost:9446/login>. The ICP image uses a self-signed certificate, so the browser will show a warning for this local evaluation setup. Sign in with `admin` / `admin` and change the default password. ICP state is persisted in the `icp_data` Docker volume.
+
+To register MI, add a runtime in ICP using the same environment, project, and integration handles as `ICP_ENVIRONMENT`, `ICP_PROJECT`, and `ICP_INTEGRATION` in `.env`. Copy the generated secret into the ignored `.env` as `ICP_RUNTIME_SECRET=...`, then recreate MI:
+
+```sh
+docker compose -f docker-compose-ready.yml up -d --force-recreate mi
+docker compose -f docker-compose-ready.yml logs -f mi
+```
+
+The local Compose configuration disables ICP certificate verification for the self-signed certificate; the ICP console is loopback-only. Do not reuse this setting or the image's evaluation defaults for production. The runtime secret is passed as a container environment variable in this local-only setup.
 
 ## Advantages and trade-offs
 
@@ -98,9 +119,9 @@ To serve traffic beyond the local host, first configure NGINX with a certificate
 
 ## Scope and next components
 
-The README describes PostgreSQL, Kafka, observability, and centralized management as evaluation/production directions. This local runtime does not start them because the repository has no integration artifacts/configuration for them, and the WSO2 Kafka connector compatibility for MI 4.7.0 must be verified before wiring it to a broker.
+The README describes PostgreSQL, Kafka, and observability as evaluation/production directions. This local setup does not start them because the repository has no integration artifacts/configuration for them, and the WSO2 Kafka connector compatibility for MI 4.7.0 must be verified before wiring it to a broker.
 
-For the production-oriented stack with current ICP, PostgreSQL, Kafka, and observability profiles, see [Production Docker Compose deployment](production-deployment.md). The ICP image is built from the WSO2 distribution; do not substitute the legacy `wso2/wso2-integration-control-plane` dashboard image.
+For the production-oriented stack with PostgreSQL, Kafka, and observability profiles, see [Production Docker Compose deployment](production-deployment.md). The local `2.1.0` ICP image uses evaluation defaults and is not a production configuration.
 
 ## Prospective production checklist
 
