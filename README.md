@@ -28,8 +28,6 @@ Centralized management and runtime monitoring
 
 ## **2. Docker Deployment**
 
-For the runnable single-host Docker Compose evaluation setup, see [Self-hosted WSO2 Micro Integrator with Docker](docs/docker-deployment.md).
-
 Official Docker Image
 
 The official Docker image is:
@@ -46,30 +44,11 @@ Containerized integration runtime
 
 [Official Docker Hub Repository](https://hub.docker.com/r/wso2/wso2mi?utm_source=chatgpt.com)
 
-### **Initial Docker Compose configuration**
+### **Self-hosted Docker Compose setup**
 
-```
+The runnable single-host setup builds a WSO2 MI image from the official `4.7.0` image, deploys artifacts from `mi/artifacts/`, and routes local HTTP traffic through NGINX. Follow [the Docker deployment guide](docs/docker-deployment.md) for setup and operational details.
 
-services:
-  wso2-mi:
-    image: wso2/wso2mi:4.7.0
-    container_name: wso2-mi
-    restart: unless-stopped
-
-    ports:
-      - "8290:8290"
-      - "8253:8253"
-      - "9164:9164"
-      - "9201:9201"
-
-    volumes:
-      - ./mi/conf:/home/wso2carbon/wso2mi/conf
-      - ./mi/logs:/home/wso2carbon/wso2mi/repository/logs
-      - ./mi/artifacts:/home/wso2carbon/wso2mi/repository/deployment/server
-
-```
-
-This is an initial evaluation template, not a production-ready configuration. Validate the image's actual filesystem paths, port configuration, permissions, and deployment behavior before using it.
+The NGINX proxy is bound to `127.0.0.1` by default. MI management ports are not published to the host. This setup is for local evaluation, not public production traffic.
 
 ### **Main ports**
 
