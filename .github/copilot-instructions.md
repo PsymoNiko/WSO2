@@ -17,6 +17,8 @@ docker compose ps
 docker compose logs -f mi nginx
 ```
 
+The production-oriented multi-service stack is defined in `docker-compose-prod.yml`. Validate it with `docker compose -f docker-compose-prod.yml --env-file .env.prod.example config --quiet`; its runtime requires local WSO2 ICP distribution files, database schemas, TLS material, and file-backed secrets.
+
 There are no application build, unit-test, or lint commands in this checkout. `docker compose config` is the configuration check; verify service readiness through `docker compose ps` and the MI `/healthz` check.
 
 ## Architecture
@@ -28,7 +30,7 @@ The proposed platform separates concerns across four layers:
 3. **Management:** Integration Control Plane for centralized runtime and artifact visibility.
 4. **Operations:** PostgreSQL, Nginx, Prometheus, Grafana, Loki, and OpenTelemetry where required.
 
-The evaluation target is WSO2 Micro Integrator `4.7.0`, with Docker Compose intended for a single-server lab. Kubernetes is reserved for the production direction. `docker-compose.yml` runs the custom MI image behind NGINX; the proxy is bound to `127.0.0.1` and MI management ports are not published to the host.
+The evaluation target is WSO2 Micro Integrator `4.7.0`. `docker-compose.yml` runs a local MI image behind NGINX bound to `127.0.0.1`; `docker-compose-prod.yml` describes two MI runtimes, current ICP, PostgreSQL, Kafka, an NGINX edge, and optional observability services on private networks. Docker Compose is single-host and does not provide host-level high availability.
 
 The runtime uses these ports:
 
@@ -39,7 +41,7 @@ The runtime uses these ports:
 | 9201 | Management HTTP |
 | 9164 | Management HTTPS |
 
-The custom image copies deployment artifacts from `mi/artifacts/` into MI's versioned install directory (`/home/wso2carbon/wso2mi-4.7.0/repository/deployment/server`). Rebuild the MI image to deploy changed artifacts. The MI container logs are read through Docker.
+The local image copies deployment artifacts from `mi/artifacts/` into MI's versioned install directory (`/home/wso2carbon/wso2mi-4.7.0/repository/deployment/server`). Rebuild the MI image to deploy changed artifacts. The MI container logs are read through Docker.
 
 ## Repository conventions
 
@@ -48,5 +50,6 @@ The custom image copies deployment artifacts from `mi/artifacts/` into MI's vers
 - Keep management ports private; do not expose 9201 or 9164 publicly. The current Compose config exposes local API traffic through an HTTP-only NGINX proxy; it is not production-ready without TLS, firewall restrictions, secrets handling, resource limits, log retention, monitoring, and backups.
 - Preserve `README.md` as an evaluation guide unless requested to convert it into setup or operator documentation.
 - The pinned WSO2 image path has been verified for MI 4.7.0. Re-verify the version-specific image path and configuration before changing `MI_VERSION`.
-- Do not add the legacy `wso2/wso2-integration-control-plane` image as a substitute for the current ICP; follow `STRUCTURE.md` and the deployment guide's compatibility caveat.
+- The production ICP image is built from the locally downloaded WSO2 ICP distribution. Do not add the legacy `wso2/wso2-integration-control-plane` image as a substitute for the current ICP.
+- The WSO2 Kafka connector compatibility table does not list MI 4.7.0; do not imply that the included Kafka brokers are already integrated with MI.
 - Use the existing scenario terminology in `README.md` when documenting integration work: REST API, PostgreSQL, Kafka, JSON/XML transformation, external API orchestration, aggregation, error handling, and authentication.

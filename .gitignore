@@ -1,4 +1,12 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 certs/
+secrets/
+icp/dist/
+icp/dbscripts/*.sql
+icp/conf/deployment.toml
+mi/dbscripts/*.sql
+mi/lib/*.jar
+mi/node-*/deployment.toml

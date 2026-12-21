@@ -50,6 +50,8 @@ The runnable single-host setup builds a WSO2 MI image from the official `4.7.0` 
 
 The NGINX proxy is bound to `127.0.0.1` by default. MI management ports are not published to the host. This setup is for local evaluation, not public production traffic.
 
+For the production-oriented multi-service Compose template, see [Production Docker Compose deployment](docs/production-deployment.md). It requires operator-provided ICP files, TLS certificates, and secret files before startup.
+
 ### **Main ports**
 
 | Port | Purpose          |

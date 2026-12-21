@@ -1,0 +1,18 @@
+ARG MI_VERSION=4.7.0
+FROM wso2/wso2mi:${MI_VERSION}
+
+ARG MI_VERSION
+ARG MI_HOME=/home/wso2carbon/wso2mi-${MI_VERSION}
+
+USER root
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gettext-base \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --chown=10802:10802 artifacts/ ${MI_HOME}/repository/deployment/server/
+COPY --chown=10802:10802 lib/ ${MI_HOME}/lib/
+COPY production/deployment.toml.template /opt/wso2/deployment.toml.template
+COPY production/entrypoint.sh /opt/wso2/mi-entrypoint.sh
+
+USER 10802
+ENTRYPOINT ["/bin/bash", "/opt/wso2/mi-entrypoint.sh"]

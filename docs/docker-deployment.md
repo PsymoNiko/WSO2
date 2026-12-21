@@ -98,9 +98,9 @@ To serve traffic beyond the local host, first configure NGINX with a certificate
 
 ## Scope and next components
 
-The README describes PostgreSQL, Kafka, observability, and centralized management as evaluation/production directions. They are not started here because the repository has no integration artifacts/configuration for them, and `STRUCTURE.md` flags Kafka compatibility and the public legacy dashboard image as items that must not be assumed compatible with MI 4.7.0. Add dependencies only alongside a tested integration and its version/credential configuration.
+The README describes PostgreSQL, Kafka, observability, and centralized management as evaluation/production directions. This local runtime does not start them because the repository has no integration artifacts/configuration for them, and the WSO2 Kafka connector compatibility for MI 4.7.0 must be verified before wiring it to a broker.
 
-In particular, this Compose project does not deploy an ICP image. Follow the WSO2-supported current ICP distribution and its MI 4.7 compatibility instructions; do not substitute the legacy `wso2/wso2-integration-control-plane` dashboard image for the current control plane.
+For the production-oriented stack with current ICP, PostgreSQL, Kafka, and observability profiles, see [Production Docker Compose deployment](production-deployment.md). The ICP image is built from the WSO2 distribution; do not substitute the legacy `wso2/wso2-integration-control-plane` dashboard image.
 
 ## Prospective production checklist
 

@@ -1,0 +1,5 @@
+secrets/
+dist/*.tar
+conf/deployment.toml
+*.pem
+*.key

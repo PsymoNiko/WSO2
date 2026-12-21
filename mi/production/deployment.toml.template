@@ -1,0 +1,38 @@
+[server]
+hostname = "${MI_NODE_NAME}"
+
+[keystore.primary]
+file_name = "${MI_KEYSTORE_FILE}"
+type = "PKCS12"
+password = "${MI_KEYSTORE_PASSWORD}"
+alias = "${MI_KEYSTORE_ALIAS}"
+key_password = "${MI_KEYSTORE_PASSWORD}"
+
+[keystore.internal]
+file_name = "repository/resources/security/wso2carbon.jks"
+type = "JKS"
+password = "wso2carbon"
+alias = "wso2carbon"
+key_password = "wso2carbon"
+
+[[datasource]]
+id = "WSO2_COORDINATION_DB"
+url = "jdbc:postgresql://postgres:5432/mi_coordination"
+username = "mi_coordination_user"
+password = "${MI_COORDINATION_DB_PASSWORD}"
+driver = "org.postgresql.Driver"
+pool_options.maxActive = 50
+pool_options.maxWait = 60000
+pool_options.testOnBorrow = true
+
+[icp_config]
+enabled = true
+environment = "${MI_ICP_ENVIRONMENT}"
+project = "${MI_ICP_PROJECT}"
+integration = "${MI_ICP_INTEGRATION}"
+runtime = "${MI_RUNTIME_NAME}"
+secret = "${ICP_RUNTIME_SECRET}"
+icp_url = "${ICP_RUNTIME_URL}"
+heartbeat_interval = 10
+ssl_verify = true
+require_signed_commands = true

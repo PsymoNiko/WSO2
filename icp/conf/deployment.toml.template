@@ -1,0 +1,30 @@
+credentialsDbType = "postgresql"
+credentialsDbHost = "postgres"
+credentialsDbPort = 5432
+credentialsDbName = "credentials_db"
+credentialsDbUser = "icp_user"
+credentialsDbPassword = "${ICP_DB_PASSWORD}"
+
+serverPort = 9446
+runtimeListenerPort = 9445
+serverHost = "0.0.0.0"
+keystorePath = "/run/secrets/icp-keystore.p12"
+keystorePassword = "${ICP_KEYSTORE_PASSWORD}"
+truststorePath = "/run/secrets/icp-truststore.jks"
+truststorePassword = "${ICP_TRUSTSTORE_PASSWORD}"
+publicBaseUrl = "https://${ICP_FQDN}"
+authBackendUrl = "https://icp.internal:9447"
+observabilityBackendURL = "https://icp.internal:9449"
+frontendJwtHMACSecret = "${ICP_JWT_HMAC_SECRET}"
+miTunnelEnabled = true
+
+[icp_server.storage]
+dbType = "postgresql"
+dbHost = "postgres"
+dbPort = 5432
+dbName = "icp_database"
+dbUser = "icp_user"
+dbPassword = "${ICP_DB_PASSWORD}"
+maxOpenConnections = 20
+minIdleConnections = 5
+maxConnectionLifeTime = 1800.0

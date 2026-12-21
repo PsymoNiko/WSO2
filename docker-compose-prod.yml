@@ -1,0 +1,498 @@
+name: wso2-production
+
+x-mi-build: &mi-build
+  context: ./mi
+  dockerfile: Dockerfile.prod
+  args:
+    MI_VERSION: ${MI_VERSION:-4.7.0}
+
+x-mi-environment: &mi-environment
+  TZ: ${TZ:-UTC}
+  ICP_RUNTIME_URL: https://icp.internal:9445
+  MI_ICP_ENVIRONMENT: production
+  MI_ICP_PROJECT: enterprise-integration
+  MI_ICP_INTEGRATION: core-integration
+  MI_KEYSTORE_FILE: /run/secrets/mi-keystore.p12
+  MI_KEYSTORE_PASSWORD_FILE: /run/secrets/mi-keystore-password
+  MI_KEYSTORE_ALIAS: ${MI_KEYSTORE_ALIAS:-mi}
+  ICP_CA_CERT_FILE: /run/secrets/internal-ca.pem
+  MI_COORDINATION_DB_PASSWORD_FILE: /run/secrets/mi-coordination-db-password
+
+x-kafka-environment: &kafka-environment
+  CLUSTER_ID: ${KAFKA_CLUSTER_ID:-REPLACE_WITH_KAFKA_STORAGE_RANDOM_UUID}
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+x-kafka-common: &kafka-common
+  image: apache/kafka:${KAFKA_VERSION:-4.1.1}
+  restart: unless-stopped
+  profiles: ["integration"]
+  expose:
+    - "9092"
+    - "9093"
+  networks:
+    - integration
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "5"
+
+services:
+  nginx:
+    image: nginx:${NGINX_VERSION:-1.29-alpine}
+    restart: unless-stopped
+    environment:
+      API_FQDN: ${API_FQDN:-api.example.com}
+      ICP_FQDN: ${ICP_FQDN:-icp.example.com}
+      ICP_ALLOWED_CIDR: ${ICP_ALLOWED_CIDR:-192.0.2.0/24}
+      NGINX_ENVSUBST_FILTER: "^(API_FQDN|ICP_FQDN|ICP_ALLOWED_CIDR)$"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/production.conf.template:/etc/nginx/templates/default.conf.template:ro
+    secrets:
+      - source: edge_tls_certificate
+        target: fullchain.pem
+      - source: edge_tls_private_key
+        target: privkey.pem
+      - source: internal_ca
+        target: internal-ca.pem
+    depends_on:
+      icp:
+        condition: service_healthy
+    networks:
+      - edge
+      - management
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  mi-01:
+    build: *mi-build
+    image: local/wso2-mi-prod:${MI_VERSION:-4.7.0}
+    restart: unless-stopped
+    environment:
+      <<: *mi-environment
+      MI_NODE_NAME: mi-01.internal
+      MI_RUNTIME_NAME: mi-01-production
+      ICP_RUNTIME_SECRET_FILE: /run/secrets/mi-01-icp-runtime-secret
+    expose:
+      - "8253"
+      - "9164"
+      - "9201"
+    secrets:
+      - source: mi_01_icp_runtime_secret
+        target: mi-01-icp-runtime-secret
+      - source: mi_coordination_db_password
+        target: mi-coordination-db-password
+      - source: mi_tls_keystore
+        target: mi-keystore.p12
+      - source: mi_tls_keystore_password
+        target: mi-keystore-password
+      - source: internal_ca
+        target: internal-ca.pem
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9201/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    depends_on:
+      icp:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mi-coordination-schema-init:
+        condition: service_completed_successfully
+    networks:
+      edge:
+        aliases: [mi-01.internal]
+      management: {}
+      data: {}
+      integration: {}
+      egress: {}
+      observability: {}
+    mem_limit: ${MI_MEMORY_LIMIT:-3g}
+    cpus: ${MI_CPUS:-2}
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  mi-02:
+    build: *mi-build
+    image: local/wso2-mi-prod:${MI_VERSION:-4.7.0}
+    restart: unless-stopped
+    environment:
+      <<: *mi-environment
+      MI_NODE_NAME: mi-02.internal
+      MI_RUNTIME_NAME: mi-02-production
+      ICP_RUNTIME_SECRET_FILE: /run/secrets/mi-02-icp-runtime-secret
+    expose:
+      - "8253"
+      - "9164"
+      - "9201"
+    secrets:
+      - source: mi_02_icp_runtime_secret
+        target: mi-02-icp-runtime-secret
+      - source: mi_coordination_db_password
+        target: mi-coordination-db-password
+      - source: mi_tls_keystore
+        target: mi-keystore.p12
+      - source: mi_tls_keystore_password
+        target: mi-keystore-password
+      - source: internal_ca
+        target: internal-ca.pem
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9201/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    depends_on:
+      icp:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mi-coordination-schema-init:
+        condition: service_completed_successfully
+    networks:
+      edge:
+        aliases: [mi-02.internal]
+      management: {}
+      data: {}
+      integration: {}
+      egress: {}
+      observability: {}
+    mem_limit: ${MI_MEMORY_LIMIT:-3g}
+    cpus: ${MI_CPUS:-2}
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  icp:
+    build:
+      context: ./icp
+      args:
+        ICP_VERSION: ${ICP_VERSION:-5.1.0}
+    image: local/wso2-icp:${ICP_VERSION:-5.1.0}
+    restart: unless-stopped
+    environment:
+      ICP_FQDN: ${ICP_FQDN:-icp.example.com}
+      ICP_DB_PASSWORD_FILE: /run/secrets/icp-db-password
+      ICP_JWT_HMAC_SECRET_FILE: /run/secrets/icp-jwt-hmac-secret
+      ICP_KEYSTORE_PASSWORD_FILE: /run/secrets/icp-keystore-password
+      ICP_TRUSTSTORE_PASSWORD_FILE: /run/secrets/icp-truststore-password
+    expose:
+      - "9445"
+      - "9446"
+      - "9447"
+      - "9449"
+    secrets:
+      - source: icp_db_password
+        target: icp-db-password
+      - source: icp_jwt_hmac_secret
+        target: icp-jwt-hmac-secret
+      - source: icp_tls_keystore
+        target: icp-keystore.p12
+      - source: icp_tls_keystore_password
+        target: icp-keystore-password
+      - source: icp_tls_truststore
+        target: icp-truststore.jks
+      - source: icp_tls_truststore_password
+        target: icp-truststore-password
+    healthcheck:
+      test: ["CMD", "curl", "--insecure", "--fail", "--silent", "https://localhost:9446/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    depends_on:
+      icp-schema-init:
+        condition: service_completed_successfully
+    networks:
+      management:
+        aliases: [icp.internal]
+      data: {}
+    mem_limit: ${ICP_MEMORY_LIMIT:-2g}
+    cpus: ${ICP_CPUS:-2}
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-16.11-bookworm}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-superuser-password
+    secrets:
+      - source: postgres_superuser_password
+        target: postgres-superuser-password
+      - source: icp_db_password
+        target: icp-db-password
+      - source: business_db_password
+        target: business-db-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - data
+
+  mi-coordination-schema-init:
+    image: postgres:${POSTGRES_VERSION:-16.11-bookworm}
+    restart: "no"
+    entrypoint: ["/bin/bash", "/scripts/load-mi-coordination-schema.sh"]
+    secrets:
+      - source: mi_coordination_db_password
+        target: mi-coordination-db-password
+      - source: postgres_superuser_password
+        target: postgres-superuser-password
+    volumes:
+      - ./postgres/jobs/load-mi-coordination-schema.sh:/scripts/load-mi-coordination-schema.sh:ro
+      - ./mi/dbscripts:/mi-dbscripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-2g}
+    cpus: ${POSTGRES_CPUS:-2}
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  icp-schema-init:
+    image: postgres:${POSTGRES_VERSION:-16.11-bookworm}
+    restart: "no"
+    entrypoint: ["/bin/bash", "/scripts/load-icp-schemas.sh"]
+    secrets:
+      - source: icp_db_password
+        target: icp-db-password
+      - source: postgres_superuser_password
+        target: postgres-superuser-password
+    volumes:
+      - ./postgres/jobs/load-icp-schemas.sh:/scripts/load-icp-schemas.sh:ro
+      - ./icp/dbscripts:/icp-dbscripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data
+
+  kafka-1:
+    <<: *kafka-common
+    hostname: kafka-1
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: "1"
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:9092
+    volumes:
+      - kafka_1_data:/var/lib/kafka/data
+
+  kafka-2:
+    <<: *kafka-common
+    hostname: kafka-2
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: "2"
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:9092
+    volumes:
+      - kafka_2_data:/var/lib/kafka/data
+
+  kafka-3:
+    <<: *kafka-common
+    hostname: kafka-3
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: "3"
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:9092
+    volumes:
+      - kafka_3_data:/var/lib/kafka/data
+
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION:-v3.7.3}
+    restart: unless-stopped
+    profiles: ["observability"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - observability
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  loki:
+    image: grafana/loki:${LOKI_VERSION:-3.5.5}
+    restart: unless-stopped
+    profiles: ["observability"]
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./loki/config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    networks:
+      - observability
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  tempo:
+    image: grafana/tempo:${TEMPO_VERSION:-2.9.0}
+    restart: unless-stopped
+    profiles: ["observability"]
+    command: ["-config.file=/etc/tempo/config.yml"]
+    volumes:
+      - ./tempo/config.yml:/etc/tempo/config.yml:ro
+      - tempo_data:/var/tempo
+    networks:
+      - observability
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:${OTEL_COLLECTOR_VERSION:-0.139.0}
+    restart: unless-stopped
+    profiles: ["observability"]
+    command: ["--config=/etc/otelcol-contrib/config.yml"]
+    expose:
+      - "4317"
+      - "4318"
+      - "9464"
+    volumes:
+      - ./otel-collector/config.yml:/etc/otelcol-contrib/config.yml:ro
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - observability
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-12.2.0}
+    restart: unless-stopped
+    profiles: ["observability"]
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-admin-password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    secrets:
+      - grafana_admin_password
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - observability
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+volumes:
+  postgres_data:
+  kafka_1_data:
+  kafka_2_data:
+  kafka_3_data:
+  prometheus_data:
+  loki_data:
+  tempo_data:
+  grafana_data:
+
+networks:
+  edge:
+  management:
+    internal: true
+  data:
+    internal: true
+  integration:
+    internal: true
+  observability:
+    internal: true
+  egress:
+
+secrets:
+  postgres_superuser_password:
+    file: ./secrets/postgres_superuser_password
+  icp_db_password:
+    file: ./secrets/icp_db_password
+  business_db_password:
+    file: ./secrets/business_db_password
+  mi_coordination_db_password:
+    file: ./secrets/mi_coordination_db_password
+  mi_01_icp_runtime_secret:
+    file: ./secrets/mi_01_icp_runtime_secret
+  mi_02_icp_runtime_secret:
+    file: ./secrets/mi_02_icp_runtime_secret
+  mi_tls_keystore:
+    file: ./secrets/tls/mi-keystore.p12
+  mi_tls_keystore_password:
+    file: ./secrets/mi_tls_keystore_password
+  icp_tls_keystore:
+    file: ./secrets/tls/icp-keystore.p12
+  icp_tls_keystore_password:
+    file: ./secrets/icp_tls_keystore_password
+  icp_tls_truststore:
+    file: ./secrets/tls/icp-truststore.jks
+  icp_tls_truststore_password:
+    file: ./secrets/icp_tls_truststore_password
+  icp_jwt_hmac_secret:
+    file: ./secrets/icp_jwt_hmac_secret
+  edge_tls_certificate:
+    file: ./secrets/tls/fullchain.pem
+  edge_tls_private_key:
+    file: ./secrets/tls/privkey.pem
+  internal_ca:
+    file: ./secrets/tls/internal-ca.pem
+  grafana_admin_password:
+    file: ./secrets/grafana_admin_password

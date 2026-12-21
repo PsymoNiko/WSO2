@@ -1,0 +1,29 @@
+stages:
+  - validate
+  - build
+
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+
+validate-production-compose:
+  stage: validate
+  image: docker:29-cli
+  script:
+    - docker compose -f docker-compose-prod.yml --env-file .env.prod.example config --quiet
+
+build-mi-image:
+  stage: build
+  image: docker:29-cli
+  services:
+    - name: docker:29-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+  script:
+    - docker build --build-arg MI_VERSION=4.7.0 -f mi/Dockerfile.prod -t "$CI_PROJECT_NAME/wso2-mi:$CI_COMMIT_SHA" mi
+  rules:
+    - changes:
+        - mi/**/*
+        - docker-compose-prod.yml
