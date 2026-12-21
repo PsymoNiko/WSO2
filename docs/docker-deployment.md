@@ -24,7 +24,21 @@ The NGINX listener is plain HTTP and bound to the host loopback interface. It is
 
 ## Run with ICP
 
-Use the ready Compose file to run MI, NGINX, and the pinned ICP `2.1.0` image. It replaces the running local MI/NGINX containers in the same Compose project and adds ICP on loopback port `9446`:
+Use the ready Compose file to run MI, NGINX, and the pinned ICP `2.1.0` image. It replaces the running local MI/NGINX containers in the same Compose project. The ICP UI is reverse-proxied by NGINX over HTTPS on host port `8443`.
+
+Create a self-signed certificate with the exact server IP in its SAN, then set the ignored `.env` values to that same IP and HTTPS origin:
+
+```sh
+SERVER_IP=192.168.1.20
+mkdir -p certs
+openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+  -keyout certs/mi-ip.key -out certs/mi-ip.crt \
+  -subj "/CN=$SERVER_IP" \
+  -addext "subjectAltName=IP:$SERVER_IP"
+chmod 600 certs/mi-ip.key
+```
+
+Set `HOST_IP=192.168.1.20` and `ICP_PUBLIC_BASE_URL=https://192.168.1.20:8443` in `.env`, replacing the example with the host's LAN IP. Keep `HOST_IP` bound to a specific trusted interface; do not use `0.0.0.0` unless you intend to expose it on every interface.
 
 ```sh
 docker compose -f docker-compose-ready.yml config --quiet
@@ -32,7 +46,9 @@ docker compose -f docker-compose-ready.yml up --build -d
 docker compose -f docker-compose-ready.yml ps
 ```
 
-Open <https://localhost:9446/login>. The ICP image uses a self-signed certificate, so the browser will show a warning for this local evaluation setup. Sign in with `admin` / `admin` and change the default password. ICP state is persisted in the `icp_data` Docker volume.
+NGINX HTTPS proxies the complete ICP console (including `/login/`, assets, and API calls) to the `icp` service. The TLS private key and certificate are mounted read-only into NGINX.
+
+Open `https://<server-ip>:8443/login/`. The browser will warn because the certificate is self-signed; sign in with `admin` / `admin`, change the default password, and trust the certificate on your client if you need to suppress the warning. ICP state is persisted in the `icp_data` Docker volume.
 
 To register MI, add a runtime in ICP using the same environment, project, and integration handles as `ICP_ENVIRONMENT`, `ICP_PROJECT`, and `ICP_INTEGRATION` in `.env`. Copy the generated secret into the ignored `.env` as `ICP_RUNTIME_SECRET=...`, then recreate MI:
 

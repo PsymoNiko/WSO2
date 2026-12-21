@@ -46,7 +46,7 @@ Containerized integration runtime
 
 ### **Self-hosted Docker Compose setup**
 
-The runnable single-host setup builds a WSO2 MI image from the official `4.7.0` image, deploys artifacts from `mi/artifacts/`, and routes local HTTP traffic through NGINX. Run `docker compose -f docker-compose-ready.yml up --build -d` to add the WSO2 Integration Control Plane `2.1.0` image at `https://localhost:9446`. Follow [the Docker deployment guide](docs/docker-deployment.md) for setup and runtime registration steps.
+The runnable single-host setup builds a WSO2 MI image from the official `4.7.0` image, deploys artifacts from `mi/artifacts/`, and routes local HTTP traffic through NGINX. Run `docker compose -f docker-compose-ready.yml up --build -d` to add the WSO2 Integration Control Plane `2.1.0` image; its NGINX HTTPS URL is `https://localhost:8443/login/` after creating the local TLS certificate. Follow [the Docker deployment guide](docs/docker-deployment.md) for setup and runtime registration steps.
 
 The NGINX proxy is bound to `127.0.0.1` by default. MI management ports are not published to the host. This setup is for local evaluation, not public production traffic.
 
