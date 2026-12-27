@@ -1,0 +1,48 @@
+<data name="CustomersDataService" serviceStatus="active" transports="http https local">
+   <config enableOData="false" id="SQLServer">
+      <property name="driverClassName">com.microsoft.sqlserver.jdbc.SQLServerDriver</property>
+      <property name="url">jdbc:sqlserver://mssql:1433;databaseName=CompanyDB;encrypt=true;trustServerCertificate=true</property>
+      <property name="username">customer_api_reader</property>
+      <property name="password">__SQLSERVER_PASSWORD__</property>
+   </config>
+   <query id="ListCustomers" useConfig="SQLServer">
+      <sql>SELECT CustomerId, FirstName, LastName, Email FROM dbo.Customers ORDER BY CustomerId OFFSET :Offset ROWS FETCH NEXT :PageSize ROWS ONLY</sql>
+      <result outputType="json">{
+   "Customers":{
+      "Customer":[
+         {
+            "customerId":"$CustomerId(type:integer)",
+            "firstName":"$FirstName",
+            "lastName":"$LastName",
+            "email":"$Email"
+         }
+      ]
+   }
+}</result>
+      <param name="Offset" sqlType="INTEGER"/>
+      <param name="PageSize" sqlType="INTEGER"/>
+   </query>
+   <query id="GetCustomer" useConfig="SQLServer">
+      <sql>SELECT CustomerId, FirstName, LastName, Email FROM dbo.Customers WHERE CustomerId=:CustomerId</sql>
+      <result outputType="json">{
+   "customer":{
+      "customerId":"$CustomerId(type:integer)",
+      "firstName":"$FirstName",
+      "lastName":"$LastName",
+      "email":"$Email"
+   }
+}</result>
+      <param name="CustomerId" sqlType="INTEGER"/>
+   </query>
+   <resource method="GET" path="customers">
+      <call-query href="ListCustomers">
+         <with-param name="Offset" query-param="offset"/>
+         <with-param name="PageSize" query-param="pageSize"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="customers/{CustomerId}">
+      <call-query href="GetCustomer">
+         <with-param name="CustomerId" query-param="CustomerId"/>
+      </call-query>
+   </resource>
+</data>

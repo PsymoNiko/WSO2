@@ -50,7 +50,7 @@ NGINX HTTPS proxies the complete ICP console (including `/login/`, assets, and A
 
 Open `https://<server-ip>:8443/login/`. The browser will warn because the certificate is self-signed; sign in with `admin` / `admin`, change the default password, and trust the certificate on your client if you need to suppress the warning. ICP state is persisted in the `icp_data` Docker volume.
 
-To register MI, add a runtime in ICP using the same environment, project, and integration handles as `ICP_ENVIRONMENT`, `ICP_PROJECT`, and `ICP_INTEGRATION` in `.env`. Copy the generated secret into the ignored `.env` as `ICP_RUNTIME_SECRET=...`, then recreate MI:
+To register MI, choose the **MI** tab in ICP's Add Runtime dialog and use environment `dev`, project `test`, integration `first`, and a unique runtime name matching `ICP_RUNTIME` (default `mi-local-01`). Copy the newly generated MI secret into the ignored `.env` as `ICP_RUNTIME_SECRET=...`, then recreate MI:
 
 ```sh
 docker compose -f docker-compose-ready.yml up -d --force-recreate mi

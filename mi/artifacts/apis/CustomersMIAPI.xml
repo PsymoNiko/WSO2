@@ -1,0 +1,59 @@
+<api name="CustomersMIAPI" context="/api/mi" xmlns="http://ws.apache.org/ns/synapse">
+   <resource methods="GET" uri-template="/customers">
+      <inSequence>
+         <filter source="$trp:X-API-Key" regex="^__CUSTOMER_API_KEY__$">
+            <then>
+               <header name="Accept" scope="transport" value="application/json"/>
+               <call>
+                  <endpoint>
+                     <address uri="http://localhost:8290/services/CustomersDataService/customers"/>
+                  </endpoint>
+               </call>
+               <property name="messageType" value="application/json" scope="axis2"/>
+               <respond/>
+            </then>
+            <else>
+               <payloadFactory media-type="json">
+                  <format>{"error":"Unauthorized"}</format>
+               </payloadFactory>
+               <property name="HTTP_SC" value="401" scope="axis2"/>
+               <respond/>
+            </else>
+         </filter>
+      </inSequence>
+   </resource>
+   <resource methods="GET" uri-template="/customers/{customerId}">
+      <inSequence>
+         <filter source="$trp:X-API-Key" regex="^__CUSTOMER_API_KEY__$">
+            <then>
+               <filter xpath="number($ctx:uri.var.customerId) = $ctx:uri.var.customerId and number($ctx:uri.var.customerId) &gt; 0">
+                  <then>
+                     <header name="Accept" scope="transport" value="application/json"/>
+                     <call>
+                        <endpoint>
+                           <address uri="http://localhost:8290/services/CustomersDataService/customers/{uri.var.customerId}"/>
+                        </endpoint>
+                     </call>
+                     <property name="messageType" value="application/json" scope="axis2"/>
+                     <respond/>
+                  </then>
+                  <else>
+                     <payloadFactory media-type="json">
+                        <format>{"error":"Invalid customer ID","message":"customer ID must be a positive integer"}</format>
+                     </payloadFactory>
+                     <property name="HTTP_SC" value="400" scope="axis2"/>
+                     <respond/>
+                  </else>
+               </filter>
+            </then>
+            <else>
+               <payloadFactory media-type="json">
+                  <format>{"error":"Unauthorized"}</format>
+               </payloadFactory>
+               <property name="HTTP_SC" value="401" scope="axis2"/>
+               <respond/>
+            </else>
+         </filter>
+      </inSequence>
+   </resource>
+</api>

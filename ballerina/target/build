@@ -1,0 +1,56 @@
+{
+  "last_build_time": 1798399108992,
+  "last_update_time": 1798399108992,
+  "last_bal_toml_update_time": 1798398553660,
+  "distribution_version": "2201.14.2",
+  "last_modified_time": {
+    "customer_api": 1798398974906
+  },
+  "last_build_options": {
+    "compilationOptions": {
+      "dumpBir": false,
+      "dumpGraph": false,
+      "dumpRawGraphs": false
+    }
+  },
+  "src_meta_info": [
+    {
+      "file": "/workspace/Ballerina.toml",
+      "hash": "51f3be81116658c100867b30fa07f876937e33eed8099fd3016751d737305ca9",
+      "size": 94,
+      "lastModifiedTime": 1798398553660
+    },
+    {
+      "file": "/workspace/main.bal",
+      "hash": "2f4bf041d06d42cb46242dd766c3d649fab341a37ff3385c2f0d87c2dc6ed947",
+      "size": 5977,
+      "lastModifiedTime": 1798398974906
+    }
+  ],
+  "target_exec_meta_info": {
+    "file": "/workspace/target/backup/bin/customer_api.jar",
+    "hash": "bf5e674074666d155b5241daa3719eea9919570a28bcf3dfa966aa244667b632",
+    "size": 82457464,
+    "lastModifiedTime": 1798399110052
+  },
+  "settings_meta_info": {
+    "file": "/root/.ballerina/Settings.toml",
+    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "lastModifiedTime": 1798398989503
+  },
+  "ballerina_toml_meta_info": {
+    "file": "/workspace/Ballerina.toml",
+    "hash": "51f3be81116658c100867b30fa07f876937e33eed8099fd3016751d737305ca9",
+    "size": 94,
+    "lastModifiedTime": 1798398553660
+  },
+  "imports": [
+    "ballerina/http",
+    "ballerina/log",
+    "ballerina/sql",
+    "ballerinax/mssql",
+    "ballerinax/mssql.driver",
+    "wso2/icp.runtime.bridge"
+  ]
+}

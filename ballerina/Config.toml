@@ -1,0 +1,6 @@
+dbHost = "mssql"
+dbPort = 1433
+dbName = "CompanyDB"
+dbUsername = "customer_api_reader"
+apiKey = "replace-with-a-random-api-key"
+httpPort = 8091

@@ -10,6 +10,28 @@ if [[ ! -f "$BASE_CONFIG" ]]; then
 fi
 cp "$BASE_CONFIG" "$CONFIG"
 
+if [[ -n "${SQLSERVER_PASSWORD:-}" ]]; then
+    escape_sed_replacement() {
+        printf '%s' "$1" | sed 's/[&|\\]/\\&/g'
+    }
+    SQL_PASSWORD_ESCAPED="$(escape_sed_replacement "$SQLSERVER_PASSWORD")"
+    SQLSERVER_DEPLOYMENT="$MI_HOME/repository/deployment/server/dataservices/CustomersDataService.dbs"
+    if [[ -f "$SQLSERVER_DEPLOYMENT" ]]; then
+        sed -i "s|__SQLSERVER_PASSWORD__|$SQL_PASSWORD_ESCAPED|g" "$SQLSERVER_DEPLOYMENT"
+    fi
+fi
+
+if [[ -n "${CUSTOMER_API_KEY:-}" ]]; then
+    escape_sed_replacement() {
+        printf '%s' "$1" | sed 's/[&|\\]/\\&/g'
+    }
+    API_KEY_ESCAPED="$(escape_sed_replacement "$CUSTOMER_API_KEY")"
+    MI_API="$MI_HOME/repository/deployment/server/apis/CustomersMIAPI.xml"
+    if [[ -f "$MI_API" ]]; then
+        sed -i "s|__CUSTOMER_API_KEY__|$API_KEY_ESCAPED|g" "$MI_API"
+    fi
+fi
+
 if [[ -n "${ICP_RUNTIME_SECRET:-}" ]]; then
     if [[ ! "$ICP_RUNTIME_SECRET" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then
         echo "ICP_RUNTIME_SECRET contains characters unsupported by this local configuration." >&2
