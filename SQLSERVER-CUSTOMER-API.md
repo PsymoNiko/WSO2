@@ -3,7 +3,7 @@
 This checkout implements two independent customer APIs against the existing `mssql` container and `CompanyDB` database:
 
 - Ballerina at `/api/ballerina`
-- MI at `/api/mi`
+- MI at `/api/mi` (proxied to `CustomersMIAPI`; requires `X-API-Key`)
 
 ## Verified components
 
@@ -55,9 +55,11 @@ curl -H "X-API-Key: $API_KEY" \
   "http://127.0.0.1:8585/api/ballerina/customers/1"
 
 curl -H "Accept: application/json" \
+  -H "X-API-Key: $API_KEY" \
   "http://127.0.0.1:8585/api/mi/customers?offset=0&pageSize=20"
 
 curl -H "Accept: application/json" \
+  -H "X-API-Key: $API_KEY" \
   "http://127.0.0.1:8585/api/mi/customers/1"
 ```
 
@@ -70,6 +72,11 @@ Run the smoke tests:
 ## MI Data Service
 
 The MI implementation is deployed from `mi/artifacts/dataservices/CustomersDataService.dbs`. The Microsoft JDBC driver is packaged from `mi/lib/mssql-jdbc-12.8.2.jre11.jar`.
+
+The MI customer API artifact is exposed at the `/api/mi` context. Nginx now
+forwards that path to the secured `CustomersMIAPI` (not directly to the data
+service), so requests require the `X-API-Key` header. The ready stack publishes
+HTTP on loopback; use an SSH tunnel to access it from another machine.
 
 ## Ballerina package
 

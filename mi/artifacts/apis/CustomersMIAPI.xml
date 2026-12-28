@@ -3,10 +3,11 @@
       <inSequence>
          <filter source="$trp:X-API-Key" regex="^__CUSTOMER_API_KEY__$">
             <then>
+               <property name="REST_URL_POSTFIX" expression="fn:concat('/services/CustomersDataService/customers?offset=', $url:offset, '&amp;pageSize=', $url:pageSize)" scope="axis2"/>
                <header name="Accept" scope="transport" value="application/json"/>
                <call>
                   <endpoint>
-                     <address uri="http://localhost:8290/services/CustomersDataService/customers"/>
+                     <address uri="http://localhost:8290"/>
                   </endpoint>
                </call>
                <property name="messageType" value="application/json" scope="axis2"/>
@@ -28,10 +29,11 @@
             <then>
                <filter xpath="number($ctx:uri.var.customerId) = $ctx:uri.var.customerId and number($ctx:uri.var.customerId) &gt; 0">
                   <then>
+                     <property name="REST_URL_POSTFIX" expression="fn:concat('/services/CustomersDataService/customers/', $ctx:uri.var.customerId)" scope="axis2"/>
                      <header name="Accept" scope="transport" value="application/json"/>
                      <call>
                         <endpoint>
-                           <address uri="http://localhost:8290/services/CustomersDataService/customers/{uri.var.customerId}"/>
+                           <address uri="http://localhost:8290"/>
                         </endpoint>
                      </call>
                      <property name="messageType" value="application/json" scope="axis2"/>

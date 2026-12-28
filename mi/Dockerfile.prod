@@ -9,7 +9,8 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gettext-base \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --chown=10802:10802 artifacts/ ${MI_HOME}/repository/deployment/server/
+COPY --chown=10802:10802 artifacts/apis/ ${MI_HOME}/repository/deployment/server/synapse-configs/default/api/
+COPY --chown=10802:10802 artifacts/dataservices/ ${MI_HOME}/repository/deployment/server/dataservices/
 COPY --chown=10802:10802 lib/ ${MI_HOME}/lib/
 COPY production/deployment.toml.template /opt/wso2/deployment.toml.template
 COPY production/entrypoint.sh /opt/wso2/mi-entrypoint.sh

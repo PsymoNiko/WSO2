@@ -26,7 +26,7 @@ if [[ -n "${CUSTOMER_API_KEY:-}" ]]; then
         printf '%s' "$1" | sed 's/[&|\\]/\\&/g'
     }
     API_KEY_ESCAPED="$(escape_sed_replacement "$CUSTOMER_API_KEY")"
-    MI_API="$MI_HOME/repository/deployment/server/apis/CustomersMIAPI.xml"
+    MI_API="$MI_HOME/repository/deployment/server/synapse-configs/default/api/CustomersMIAPI.xml"
     if [[ -f "$MI_API" ]]; then
         sed -i "s|__CUSTOMER_API_KEY__|$API_KEY_ESCAPED|g" "$MI_API"
     fi

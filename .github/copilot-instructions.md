@@ -119,4 +119,4 @@ The ready stack is a development/evaluation topology. It uses loopback HTTP/Ngin
 - MI management ports `9201` and `9164` remain private; local traffic is exposed through Nginx. Do not publish them or proxy `/management` publicly.
 - Ready-stack ICP is local-only and uses evaluation certificates/TLS settings. Do not copy its `ssl_verify = false` setting into production.
 - Kafka services in the production template are infrastructure scaffolding. The repository does not include verified MI `4.7.0` Kafka connector artifacts or compatibility claims.
-- Nginx routes the implemented APIs explicitly under `/api/ballerina/` and `/api/mi/`; update `nginx/default.conf` and `tests/test-customer-apis.sh` together when changing those contexts.
+- Nginx routes the Ballerina API under `/api/ballerina/` and preserves `/api/mi/` when proxying to the MI API artifact. Both implementations require `X-API-Key`; update `nginx/default.conf` and `tests/test-customer-apis.sh` together when changing API contexts.
