@@ -38,8 +38,8 @@ services:
     depends_on:
       icp:
         condition: service_healthy
-      mssql:
-        condition: service_healthy
+      mssql-init:
+        condition: service_completed_successfully
     networks:
       edge:
         aliases:
@@ -59,13 +59,6 @@ services:
       DB_PASSWORD: ${SQLSERVER_PASSWORD:-}
       API_KEY: ${CUSTOMER_API_KEY:-replace-with-a-random-api-key}
       HTTP_PORT: 8091
-      ICP_RUNTIME_URL: ${ICP_RUNTIME_URL:-https://icp:9445}
-      ICP_SECRET: ${ICP_BALLERINA_SECRET:-replace-with-a-random-runtime-secret}
-      ICP_ENABLE_SSL: "false"
-      ICP_RUNTIME: ballerina-dev-01
-      ICP_ENVIRONMENT: dev
-      ICP_PROJECT: sqlserver-integration
-      ICP_INTEGRATION: customers-api-ballerina
     expose:
       - "8091"
     ports:
@@ -79,8 +72,8 @@ services:
     depends_on:
       mi:
         condition: service_healthy
-      mssql:
-        condition: service_healthy
+      mssql-init:
+        condition: service_completed_successfully
     networks:
       edge:
         aliases:
@@ -149,11 +142,36 @@ services:
           - mssql
       integration: {}
 
+  mssql-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: "no"
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      SQLSERVER_PASSWORD: ${SQLSERVER_PASSWORD:-}
+      SQLSERVER_USER: ${SQLSERVER_USER:-customer_api_reader}
+    volumes:
+      - ./sqlserver/setup-companydb.sql:/sql/setup-companydb.sql:ro
+      - ./sqlserver/create-readonly-login.sql:/sql/create-readonly-login.sql:ro
+    depends_on:
+      mssql:
+        condition: service_healthy
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        test -n "$$MSSQL_SA_PASSWORD"
+        test -n "$$SQLSERVER_PASSWORD"
+        /opt/mssql-tools18/bin/sqlcmd -S mssql -U sa -P "$$MSSQL_SA_PASSWORD" -C \
+          -i /sql/setup-companydb.sql
+        /opt/mssql-tools18/bin/sqlcmd -S mssql -U sa -P "$$MSSQL_SA_PASSWORD" -C \
+          -v READONLY_LOGIN="$${SQLSERVER_USER}" READONLY_PASSWORD="$${SQLSERVER_PASSWORD}" \
+          -i /sql/create-readonly-login.sql
+    networks:
+      - integration
+
 volumes:
   icp_data:
   mssql_data:
-    external: true
-    name: sql-server_mssql_data
 
 networks:
   edge:

@@ -23,13 +23,18 @@ docker compose -f docker-compose-ready.yml up -d --build
 docker compose -f docker-compose-ready.yml ps
 ```
 
-Create the MI runtime and Ballerina runtime separately in ICP. The MI runtime secret must be generated for the MI profile; the Ballerina runtime secret must be generated for the BI profile.
+The ready Compose file now creates/updates the `CompanyDB` database and
+`customer_api_reader` login each time SQL Server becomes healthy. It creates
+its own persistent `mssql_data` volume, so an external
+`sql-server_mssql_data` volume is no longer required.
+
+Create the MI runtime separately in ICP. The MI runtime secret must be generated
+for the MI profile.
 
 Set in `.env`:
 
 ```text
 ICP_RUNTIME_SECRET=<MI-generated-secret>
-ICP_BALLERINA_SECRET=<BI-generated-secret>
 ```
 
 Recreate the runtimes after generating secrets:

@@ -3,7 +3,6 @@ import ballerina/log;
 import ballerina/sql;
 import ballerinax/mssql;
 import ballerinax/mssql.driver as _;
-import wso2/icp.runtime.bridge as _;
 
 configurable string dbHost = "mssql";
 configurable int dbPort = 1433;
