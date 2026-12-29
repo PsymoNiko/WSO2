@@ -61,6 +61,11 @@ curl -H "Accept: application/json" \
 curl -H "Accept: application/json" \
   -H "X-API-Key: $API_KEY" \
   "http://127.0.0.1:8585/api/mi/customers/1"
+
+# HTTPS entry point via Nginx (evaluation certificate is self-signed)
+curl --insecure -H "Accept: application/json" \
+  -H "X-API-Key: $API_KEY" \
+  "https://<server-ip>:8443/api/mi/customers?offset=0&pageSize=20"
 ```
 
 Run the smoke tests:
@@ -76,7 +81,15 @@ The MI implementation is deployed from `mi/artifacts/dataservices/CustomersDataS
 The MI customer API artifact is exposed at the `/api/mi` context. Nginx now
 forwards that path to the secured `CustomersMIAPI` (not directly to the data
 service), so requests require the `X-API-Key` header. The ready stack publishes
-HTTP on loopback; use an SSH tunnel to access it from another machine.
+HTTP on loopback; use an SSH tunnel to access it from another machine. The
+HTTPS listener on port `8443` also routes `/api/mi/` to MI and keeps other paths
+on ICP. With the evaluation self-signed certificate, use `--insecure` for
+testing; use a trusted certificate for public traffic.
+
+Set `HOST_IP` in `.env` to a local interface address Docker can bind, and allow
+TCP `8443` through the host firewall. A private LAN address such as
+`192.168.1.148` is not an Internet-routable public IP; Internet access also
+requires a public address and any necessary router/NAT forwarding.
 
 ## Ballerina package
 
